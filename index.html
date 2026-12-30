@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Line Distribution Maker</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="setup">
+  <div class="wrap" id="step1">
+    <h1>Line distribution</h1>
+    <p class="lead">Atur grupmu dulu, lalu mulai.</p>
+    <label class="f">Judul lagu<input type="text" id="sTitle" maxlength="80" placeholder="Judul lagu"></label>
+    <label class="f">Grup / artis<input type="text" id="sArtist" maxlength="80" placeholder="Nama grup"></label>
+    <label class="f" for="sCount">Jumlah member (1–16)</label>
+    <div class="stepper"><button id="sMinus" aria-label="Kurangi">−</button><input type="number" id="sCount" min="1" max="16" value="6"><button id="sPlus" aria-label="Tambah">+</button></div>
+    <button class="primary big" id="sNext">Lanjut</button>
+    <button id="sResume" hidden>Lanjutkan proyek terakhir</button>
+    <button class="orange" id="sVault">Proyek tersimpan</button>
+  </div>
+  <div class="wrap" id="step2" hidden>
+    <h1>Member</h1>
+    <div id="setupList"></div>
+    <label class="btn cyan" id="sAudioLabel">🎵 Upload MP3 / MP4 (boleh nanti)<input type="file" id="sAudio" accept="audio/*,video/mp4,video/webm,.mp3,.mp4,.m4a,.wav,.ogg"></label>
+    <div class="two"><button class="big" id="sBack">← Kembali</button><button class="primary big" id="sStart">Mulai</button></div>
+  </div>
+</div>
+
+<div id="vault" hidden>
+  <div class="wrap">
+    <div class="card"><h2>Nama grup / distribusi</h2><input type="text" id="vName" maxlength="60" placeholder="Ketik nama di sini…"></div>
+    <div class="card"><button class="primary big" id="vSave">Simpan grup</button><div class="hint">Menyimpan foto, logo, timeline, tampilan, dan lagu ke daftar di bawah.</div></div>
+    <div class="card"><h2 style="color:var(--lime)">Grup tersimpan</h2><div id="vList"></div></div>
+    <div class="card"><h2 style="color:var(--cyan)">Cadangan ke file</h2><div class="hint">Penyimpanan browser bisa terhapus. Ekspor cadangan supaya grupmu tidak hilang. Lagu tidak ikut masuk file.</div>
+      <div class="two"><button class="cyan" id="vExport">Ekspor cadangan</button><label class="btn cyan">Impor cadangan<input type="file" id="vImport" accept=".json,application/json"></label></div></div>
+    <div class="card"><h2 style="color:var(--red)">Hapus grup</h2><div class="two"><button class="danger" id="vSelect">Pilih untuk dihapus</button><button class="danger" id="vDelete" disabled>Hapus terpilih</button></div></div>
+    <div class="card"><button class="big" id="vExit">Keluar</button></div>
+  </div>
+</div>
+
+<main>
+<div id="stageCard"><div id="stageWrap"><canvas id="stage" width="1080" height="1920" aria-label="Pratinjau line distribution"></canvas></div></div>
+
+<div id="transport">
+  <div class="row nowrap"><input type="range" id="scrub" min="0" max="60" step="0.01" value="0" aria-label="Posisi lagu"><span class="time" id="timeLabel">0:00.0 / 1:00.0</span></div>
+  <div class="bar6"><button data-seek="-10">−10</button><button data-seek="-5">−5</button><button id="btnPlay">▶ Play</button><button id="btnStop">Stop</button><button data-seek="5">+5</button><button data-seek="10">+10</button><button id="exit" class="orange">Exit</button></div>
+</div>
+
+<div id="dock" hidden><div class="padbar"><button class="lime" data-pad="chips">Tap panel: OFF</button><button class="yellow" data-pad="adchips">Ad-lib panel: OFF</button><button data-tog="hideMic" data-label="Hide mic"></button><button class="red" id="padClose">✕ Tutup</button></div><div class="pads" id="chips" hidden></div><div class="pads adlib" id="adchips" hidden></div></div>
+
+<div id="panel">
+  <nav class="tabs"><button data-arrow aria-label="Tab sebelumnya">◀</button><button class="on" data-tab="tabDist">Line distribution</button><button data-tab="tabStyle">Title · Video · More</button><button data-arrow aria-label="Tab berikutnya">▶</button></nav>
+  <div id="scroller">
+    <div class="tabpane on" id="tabDist">
+      <label class="slider wide">Size <input type="range" data-k="elemScale" min="0.6" max="1.3" step="0.05"></label>
+      <button class="chip lime g3" data-id="all" style="--c:#adff2f">Sing all</button>
+      <button class="lime g3" data-tog="sort" data-label="Sort"></button>
+      <button class="g3" id="btnReset">Reset</button>
+      <button class="lime g2" data-pad="chips">Tap panel: OFF</button>
+      <button class="yellow g2" data-pad="adchips">Ad-lib panel: OFF</button>
+      <button class="cyan" data-open="shMembers">Edit member</button>
+      <button data-open="shTimeline">Timeline</button>
+      <button class="orange" data-cycle="chart" data-label="Chart"></button>
+      <button class="cyan" data-cycle="cols" data-label="Kolom"></button>
+      <button class="cyan" data-cycle="avatarShape" data-label="Avatar"></button>
+      <button class="orange" data-tog="ring" data-label="Ring"></button>
+      <button class="" data-tog="hideUnsung" data-label="Sembunyi"></button>
+      <button class="" data-tog="hideMic" data-label="Hide mic"></button>
+      <button class="" data-tog="hidePct" data-label="Hide %"></button>
+      <button class="yellow" data-tog="adlib" data-label="Ad-lib"></button>
+      <button class="lime" data-tog="verdict" data-label="Fair"></button>
+      <button class="orange" data-tog="result" data-label="Hasil"></button>
+      <button class="yellow wide" id="btnResult">Lihat hasil</button>
+    </div>
+
+    <div class="tabpane" id="tabStyle">
+      <label class="btn lime g2">Upload MP3 / MP4<input type="file" id="audioFile" accept="audio/*,video/mp4,video/webm,.mp3,.mp4,.m4a,.wav,.ogg"></label>
+      <button class="cyan g2" data-tog="videoBg" data-label="Video latar"></button>
+      <label class="slider wide">Gelap video <input type="range" data-k="dim" min="0" max="0.9" step="0.05"></label>
+      <div class="hint wide" id="audioName">Belum ada audio.</div>
+      <label class="btn cyan g3">Upload logo<input type="file" id="logoFile" accept="image/png,image/webp,image/*"></label>
+      <button class="cyan g3" data-cycle="logoPos" data-label="Logo"></button>
+      <button class="red g3" id="btnNoLogo">Hapus logo</button>
+      <label class="slider wide">Ukuran logo <input type="range" data-k="logoSize" min="0.07" max="0.3" step="0.01"></label>
+      <button class="orange" data-open="shTitle">Judul &amp; artis</button>
+      <button class="orange" data-open="shColor">Warna</button>
+      <button class="" data-cycle="font" data-label="Font"></button>
+      <button class="" data-cycle="aspect" data-label="Rasio"></button>
+      <button class="orange g3" data-tog="borderOn" data-label="Border"></button>
+      <button class="lime g3" id="btnVault">Simpan / Muat</button>
+      <button class="cyan g3" id="btnPng">Snapshot PNG</button>
+      <button class="red g3" id="btnVideo">⏺ Rekam video</button>
+      <button class="orange g3" id="btnPresent">Hide UI</button>
+      <button class="g3" id="btnHome">Menu awal</button>
+      <label class="slider wide">Font size <input type="range" data-k="fontScale" min="0.7" max="1.4" step="0.05"></label>
+    </div>
+
+    <div class="sheet" id="shMembers" hidden><div class="head"><h2>Member</h2><button data-close class="lime">✕ Tutup</button></div><div id="memberList"></div><button id="btnAddMember" class="cyan">+ Tambah member</button></div>
+    <div class="sheet" id="shTitle" hidden><div class="head"><h2>Judul &amp; artis</h2><button data-close class="lime">✕ Tutup</button></div>
+      <label class="f">Judul lagu<input type="text" data-k="title" maxlength="80"></label>
+      <label class="f">Grup / artis<input type="text" data-k="artist" maxlength="80"></label></div>
+    <div class="sheet" id="shColor" hidden><div class="head"><h2>Warna</h2><button data-close class="lime">✕ Tutup</button></div>
+      <div class="row"><label class="c">Judul <input type="color" data-k="titleColor"></label><label class="c">Teks <input type="color" data-k="textColor"></label><label class="c">Glow <input type="color" data-k="glowColor"></label></div>
+      <div class="row"><label class="c">Latar atas <input type="color" data-k="bg1"></label><label class="c">Latar bawah <input type="color" data-k="bg2"></label><label class="c">Border <input type="color" data-k="border"></label></div>
+      <button data-tog="glow" data-label="Glow judul"></button></div>
+    <div class="sheet" id="shTimeline" hidden><div class="head"><h2>Timeline</h2><button data-close class="lime">✕ Tutup</button></div>
+      <div class="row"><button id="btnAddSeg" class="lime">+ Segmen</button><button id="btnDelSeg" class="danger">Hapus terpilih</button><button id="btnClearSeg" class="danger">Kosongkan</button></div>
+      <label class="row nowrap time">Zoom <input type="range" id="zoom" min="1" max="8" step="0.5" value="1"></label>
+      <div id="tlScroll"><div id="tl"><div id="ruler"></div><div id="lanes"></div><div id="playhead"></div></div></div>
+      <div class="hint">Geser balok untuk memindahkan, tarik ujungnya untuk mengubah durasi. Tabel: member, mulai, selesai (detik), label.</div>
+      <div id="segList"></div></div>
+  </div>
+</div>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
